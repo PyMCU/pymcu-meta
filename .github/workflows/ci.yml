@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # The script this package declares lives in pymcu-compiler. A weekly install
+  # is what notices if a compiler release moves or renames it.
+  schedule:
+    - cron: "0 6 * * 1"
+
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Wheel is metadata only
+        run: uvx pytest tests -q
+      - name: Installing the wheel gives the pymcu command
+        run: |
+          uv build --wheel -o dist
+          uv tool install --from dist/pymcu-*.whl pymcu
+          pymcu --version

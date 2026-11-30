@@ -1,0 +1,26 @@
+name: Publish
+
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Tag matches the package version
+        run: test "v$(uv version --short)" = "${{ github.ref_name }}"
+      - run: uvx pytest tests -q
+      - name: Build and check the installed command
+        run: |
+          uv build --wheel -o dist
+          uv tool install --from dist/pymcu-*.whl pymcu
+          pymcu --version
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist
